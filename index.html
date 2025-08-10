@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Tic-Tac-Toe Multiplayer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --dark-bg: #1a012e;
+            --purple-glow: #6f00ff;
+            --cyan-glow: #00ffff;
+            --magenta-glow: #ff00ff;
+            --cell-size: 120px;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #game-screen {
+            display: none; /* Initially hidden */
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .player-display {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .player-box {
+            border: 2px solid;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 2em;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .player-box.player-O {
+            border-color: var(--magenta-glow);
+            box-shadow: 0 0 10px var(--magenta-glow), 0 0 20px var(--magenta-glow);
+        }
+
+        .player-box.player-X {
+            border-color: var(--cyan-glow);
+            box-shadow: 0 0 10px var(--cyan-glow), 0 0 20px var(--cyan-glow);
+        }
+        
+        .player-box.active {
+            transform: scale(1.1);
+        }
+        .player-box.active.player-O {
+            background-color: rgba(255, 0, 255, 0.1);
+        }
+        .player-box.active.player-X {
+            background-color: rgba(0, 255, 255, 0.1);
+        }
+
+
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(3, var(--cell-size));
+            grid-template-rows: repeat(3, var(--cell-size));
+            gap: 10px;
+            position: relative;
+        }
+
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            background-color: rgba(0, 0, 0, 0.3);
+            border: 2px solid var(--purple-glow);
+            box-shadow: 0 0 5px var(--purple-glow);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 5em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .cell:hover {
+            background-color: rgba(111, 0, 255, 0.2);
+        }
+
+        .cell.X, .cell.O {
+            cursor: not-allowed;
+            animation: pop-in 0.3s ease-out;
+        }
+
+        .cell.X {
+            color: var(--cyan-glow);
+            text-shadow: 0 0 5px var(--cyan-glow), 0 0 15px var(--cyan-glow), 0 0 25px var(--cyan-glow);
+        }
+
+        .cell.O {
+            color: var(--magenta-glow);
+            text-shadow: 0 0 5px var(--magenta-glow), 0 0 15px var(--magenta-glow), 0 0 25px var(--magenta-glow);
+        }
+        
+        #winning-line {
+            position: absolute;
+            background-color: white;
+            height: 5px;
+            border-radius: 5px;
+            transform-origin: left;
+            display: none;
+        }
+
+        #status-text {
+            font-size: 1.5em;
+            height: 30px;
+            font-weight: bold;
+        }
+
+        .controls, #post-game-controls {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2em;
+            padding: 10px 20px;
+            border: 2px solid var(--purple-glow);
+            background-color: transparent;
+            color: #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--purple-glow);
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background-color: var(--purple-glow);
+            box-shadow: 0 0 20px var(--purple-glow), 0 0 30px var(--purple-glow);
+        }
+        
+        .btn.pulse {
+            animation: pulse-animation 1.5s infinite;
+        }
+
+        #chat-container {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            margin-top: 20px;
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            border: 1px solid var(--purple-glow);
+            padding: 10px;
+        }
+
+        #chat-messages {
+            height: 120px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 5px;
+        }
+        
+        .chat-message {
+            padding: 8px;
+            border-radius: 8px;
+            max-width: 75%;
+        }
+
+        .my-message {
+            background-color: rgba(255, 0, 255, 0.2);
+            border: 1px solid var(--magenta-glow);
+            align-self: flex-end;
+            text-align: right;
+        }
+
+        .opponent-message {
+            background-color: rgba(0, 255, 255, 0.2);
+            border: 1px solid var(--cyan-glow);
+            align-self: flex-start;
+            text-align: left;
+        }
+
+        #chat-input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        #chat-input {
+            flex-grow: 1;
+            background-color: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--purple-glow);
+            color: #fff;
+            padding: 8px;
+            border-radius: 5px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        #chat-input:focus {
+            outline: none;
+            box-shadow: 0 0 5px var(--purple-glow);
+        }
+
+        #chat-send {
+            padding: 8px 15px;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.1); }
+            80% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes pulse-animation {
+            0% { box-shadow: 0 0 10px var(--purple-glow); }
+            50% { box-shadow: 0 0 25px var(--purple-glow), 0 0 40px var(--purple-glow); }
+            100% { box-shadow: 0 0 10px var(--purple-glow); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="start-screen">
+            <h1>Neon Tic-Tac-Toe</h1>
+            <p>Real-time Multiplayer</p>
+            <button id="start-game-btn" class="btn">Start Game</button>
+        </div>
+
+        <div id="game-screen">
+            <div class="player-display">
+                <div id="player-O-box" class="player-box player-O">O</div>
+                <div id="player-X-box" class="player-box player-X">X</div>
+            </div>
+
+            <div id="status-text">Finding an opponent...</div>
+            
+            <div id="game-board-container" style="position: relative;">
+                 <div id="game-board"></div>
+                 <div id="winning-line"></div>
+            </div>
+
+            <div id="post-game-controls" style="display: none;">
+                <button id="play-again-btn" class="btn">Play Again</button>
+                <button id="end-game-btn" class="btn">End Game</button>
+            </div>
+            
+            <div id="chat-container">
+                <div id="chat-messages"></div>
+                <div id="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Type a message...">
+                    <button id="chat-send" class="btn">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        // <<< PASTE YOUR FIREBASE CONFIGURATION OBJECT HERE >>>
+        const firebaseConfig = {
+  apiKey: "AIzaSyAm_e3XMFnPi4WsKvQOYnyphO7xsKkFDVo",
+  authDomain: "freefiretopup-1d4c4.firebaseapp.com",
+  databaseURL: "https://freefiretopup-1d4c4-default-rtdb.firebaseio.com",
+  projectId: "freefiretopup-1d4c4",
+  storageBucket: "freefiretopup-1d4c4.firebasestorage.app",
+  messagingSenderId: "981911631128",
+  appId: "1:981911631128:web:752d072051a3d913fc5a6d"
+};
+
+        // --- PRE-FLIGHT CHECK ---
+        if (!firebaseConfig.databaseURL) {
+            alert("CRITICAL ERROR: Firebase configuration is missing. Please paste your Firebase config object into the script section of this HTML file.");
+        }
+
+        // --- INITIALIZE FIREBASE ---
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // --- DOM ELEMENT REFERENCES ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const startGameBtn = document.getElementById('start-game-btn');
+        const gameBoard = document.getElementById('game-board');
+        const statusText = document.getElementById('status-text');
+        const postGameControls = document.getElementById('post-game-controls');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const endGameBtn = document.getElementById('end-game-btn');
+        const playerOBox = document.getElementById('player-O-box');
+        const playerXBox = document.getElementById('player-X-box');
+        const winningLine = document.getElementById('winning-line');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const chatSendBtn = document.getElementById('chat-send');
+
+        // --- GAME STATE VARIABLES ---
+        let playerId = null;
+        let playerSymbol = null;
+        let gameId = null;
+        let gameRef = null;
+        let chatRef = null;
+        let gameListener = null;
+        let chatListener = null;
+
+        // --- EVENT LISTENERS ---
+        startGameBtn.addEventListener('click', findGame);
+        playAgainBtn.addEventListener('click', requestRematch);
+        endGameBtn.addEventListener('click', endGame);
+        chatSendBtn.addEventListener('click', sendChatMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendChatMessage();
+        });
+
+
+        // --- CORE FUNCTIONS ---
+
+        /**
+         * Generates a unique ID for the player.
+         */
+        function generatePlayerId() {
+            return 'player_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        /**
+         * Matchmaking Logic: Finds a waiting player or becomes one.
+         */
+        function findGame() {
+            startGameBtn.textContent = "Searching...";
+            startGameBtn.disabled = true;
+            playerId = generatePlayerId();
+
+            const waitingPlayersRef = database.ref('waitingPlayers');
+            
+            // Set presence with onDisconnect to handle browser closing
+            const myWaitingRef = waitingPlayersRef.child(playerId);
+            myWaitingRef.onDisconnect().remove();
+
+            waitingPlayersRef.once('value', (snapshot) => {
+                const waitingPlayers = snapshot.val();
+                if (waitingPlayers) {
+                    const opponentId = Object.keys(waitingPlayers)[0];
+                    if (opponentId !== playerId) { // Make sure not to match with self
+                        // Found opponent, create a new game
+                        waitingPlayersRef.remove(); // Clear lobby
+                        playerSymbol = 'O';
+                        createGame(opponentId, playerId);
+                        return;
+                    }
+                }
+                // No opponent found, become the waiting player
+                playerSymbol = 'X';
+                myWaitingRef.set(true).then(() => {
+                    // Listen for when this player is removed from waiting (i.e., matched)
+                    myWaitingRef.on('value', (snap) => {
+                        if (!snap.exists()) {
+                            // Player was removed, which means a game was created for them.
+                            // We need to find which game.
+                            findMyGame();
+                        }
+                    });
+                });
+            });
+        }
+        
+        /**
+         * Finds the game this player was added to.
+         */
+        function findMyGame() {
+             database.ref('games').orderByChild('playerX').equalTo(playerId).once('value', snapshot => {
+                if (snapshot.exists()) {
+                    gameId = Object.keys(snapshot.val())[0];
+                    joinGame();
+                }
+            });
+        }
+
+
+        /**
+         * Creates a new game in Firebase.
+         * @param {string} playerX - The ID of Player X.
+         * @param {string} playerO - The ID of Player O.
+         */
+        function createGame(playerX, playerO) {
+            gameId = 'game_' + Math.random().toString(36).substr(2, 9);
+            gameRef = database.ref(`games/${gameId}`);
+
+            const newGame = {
+                playerX: playerX,
+                playerO: playerO,
+                board: Array(9).fill(null),
+                turn: 'X',
+                status: 'active', // 'active', 'X_wins', 'O_wins', 'draw'
+                rematch: {
+                    [playerX]: false,
+                    [playerO]: false
+                }
+            };
+            
+            gameRef.set(newGame).then(() => {
+                joinGame();
+            });
+        }
+
+        /**
+         * Joins an existing game and sets up listeners.
+         */
+        function joinGame() {
+            startScreen.style.display = 'none';
+            gameScreen.style.display = 'flex';
+            
+            gameRef = database.ref(`games/${gameId}`);
+            chatRef = database.ref(`games/${gameId}/chat`);
+
+            // Clean up onDisconnect for the waiting lobby
+            database.ref(`waitingPlayers/${playerId}`).onDisconnect().cancel();
+            
+            // Set up onDisconnect for the game itself
+            gameRef.onDisconnect().update({
+                status: playerSymbol === 'X' ? 'O_disconnect' : 'X_disconnect'
+            });
+
+            // Listen for game state changes
+            gameListener = gameRef.on('value', (snapshot) => {
+                const gameState = snapshot.val();
+                if (gameState) {
+                    updateUI(gameState);
+                } else {
+                    // Game was deleted (e.g., by End Game button)
+                    exitGameCleanup();
+                }
+            });
+            
+            // Listen for chat messages
+            chatListener = chatRef.on('child_added', (snapshot) => {
+                const message = snapshot.val();
+                displayChatMessage(message);
+            });
+            
+            createBoard();
+        }
+        
+        /**
+         * Updates the UI based on the current game state from Firebase.
+         * @param {object} gameState - The game state object from Firebase.
+         */
+        function updateUI(gameState) {
+            // Update board
+            gameState.board.forEach((cell, index) => {
+                const cellEl = document.getElementById(`cell-${index}`);
+                if(cellEl.textContent !== cell){
+                   cellEl.textContent = cell;
+                   cellEl.classList.add(cell);
+                }
+            });
+            
+            // Update turn indicator
+            playerOBox.classList.toggle('active', gameState.turn === 'O');
+            playerXBox.classList.toggle('active', gameState.turn === 'X');
+
+            // Handle opponent's rematch request
+            const opponentSymbol = playerSymbol === 'X' ? 'O' : 'X';
+            const opponentId = gameState[opponentSymbol === 'X' ? 'playerX' : 'playerO'];
+            if(gameState.rematch && gameState.rematch[opponentId] === true) {
+                playAgainBtn.classList.add('pulse');
+                playAgainBtn.textContent = 'Opponent wants a rematch!';
+            }
+
+            // Update status text and handle game over
+            winningLine.style.display = 'none'; // Hide line on updates unless it's a win
+            switch (gameState.status) {
+                case 'active':
+                    statusText.textContent = gameState.turn === playerSymbol ? "Your Turn" : "Opponent's Turn";
+                    postGameControls.style.display = 'none';
+                    break;
+                case 'X_wins':
+                    statusText.textContent = playerSymbol === 'X' ? "You Win!" : "Opponent Wins!";
+                    showWinningLine(gameState);
+                    showPostGameControls();
+                    break;
+                case 'O_wins':
+                    statusText.textContent = playerSymbol === 'O' ? "You Win!" : "Opponent Wins!";
+                    showWinningLine(gameState);
+                    showPostGameControls();
+                    break;
+                case 'draw':
+                    statusText.textContent = "It's a Draw!";
+                    showPostGameControls();
+                    break;
+                case 'X_disconnect':
+                     statusText.textContent = playerSymbol === 'X' ? "You disconnected" : "Opponent Disconnected!";
+                     showPostGameControls(true); // only show end game
+                     break;
+                case 'O_disconnect':
+                    statusText.textContent = playerSymbol === 'O' ? "You disconnected" : "Opponent Disconnected!";
+                    showPostGameControls(true); // only show end game
+                    break;
+            }
+        }
+        
+        /**
+         * Creates the 3x3 grid dynamically.
+         */
+        function createBoard() {
+            gameBoard.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.id = `cell-${i}`;
+                cell.dataset.index = i;
+                cell.addEventListener('click', handleCellClick);
+                gameBoard.appendChild(cell);
+            }
+        }
+        
+        /**
+         * Handles a player's click on a cell.
+         * @param {Event} e - The click event.
+         */
+        function handleCellClick(e) {
+            const index = e.target.dataset.index;
+            
+            gameRef.once('value', (snapshot) => {
+                const gameState = snapshot.val();
+                
+                // Check if it's the player's turn, the game is active, and the cell is empty
+                if (gameState.turn === playerSymbol && gameState.status === 'active' && !gameState.board[index]) {
+                    const newBoard = [...gameState.board];
+                    newBoard[index] = playerSymbol;
+                    
+                    const nextTurn = playerSymbol === 'X' ? 'O' : 'X';
+                    let newStatus = 'active';
+
+                    // Check for winner
+                    const winnerInfo = checkWinner(newBoard);
+                    if (winnerInfo) {
+                        newStatus = `${winnerInfo.winner}_wins`;
+                    } else if (newBoard.every(cell => cell !== null)) {
+                        newStatus = 'draw';
+                    }
+
+                    const updates = {
+                        board: newBoard,
+                        turn: nextTurn,
+                        status: newStatus
+                    };
+                    
+                    if (winnerInfo) {
+                       updates.winningCombination = winnerInfo.combination;
+                    }
+
+                    gameRef.update(updates);
+                }
+            });
+        }
+        
+        /**
+         * Checks the board for a winning combination.
+         * @param {Array} board - The current board state.
+         * @returns {object|null} - An object with winner and combination, or null.
+         */
+        function checkWinner(board) {
+            const winningCombos = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+                [0, 4, 8], [2, 4, 6]             // diagonals
+            ];
+            for (const combination of winningCombos) {
+                const [a, b, c] = combination;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return { winner: board[a], combination };
+                }
+            }
+            return null;
+        }
+        
+        /**
+         * Displays the winning line with neon glow.
+         * @param {object} gameState - The current game state containing winning info.
+         */
+        function showWinningLine(gameState) {
+             const combo = gameState.winningCombination;
+             if(!combo) return;
+             
+             const winner = gameState.status.split('_')[0];
+             const color = winner === 'X' ? 'var(--cyan-glow)' : 'var(--magenta-glow)';
+             
+             winningLine.style.backgroundColor = color;
+             winningLine.style.boxShadow = `0 0 10px ${color}, 0 0 20px ${color}`;
+
+             const startCell = document.getElementById(`cell-${combo[0]}`);
+             const endCell = document.getElementById(`cell-${combo[2]}`);
+             const boardRect = gameBoard.getBoundingClientRect();
+             const startRect = startCell.getBoundingClientRect();
+             const endRect = endCell.getBoundingClientRect();
+             
+             const startX = startRect.left + startRect.width / 2 - boardRect.left;
+             const startY = startRect.top + startRect.height / 2 - boardRect.top;
+             const endX = endRect.left + endRect.width / 2 - boardRect.left;
+             const endY = endRect.top + endRect.height / 2 - boardRect.top;
+             
+             const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
+             const length = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+
+             winningLine.style.width = `${length}px`;
+             winningLine.style.top = `${startY}px`;
+             winningLine.style.left = `${startX}px`;
+             winningLine.style.transform = `rotate(${angle}deg)`;
+             winningLine.style.display = 'block';
+        }
+        
+        /**
+         * Shows the post-game control buttons.
+         * @param {boolean} disconnected - If true, only show the "End Game" button.
+         */
+        function showPostGameControls(disconnected = false) {
+             postGameControls.style.display = 'flex';
+             playAgainBtn.style.display = disconnected ? 'none' : 'inline-block';
+             gameRef.onDisconnect().cancel(); // Game is over, cancel disconnect handler
+        }
+
+        /**
+         * Handles the "Play Again" button click.
+         */
+        function requestRematch() {
+            playAgainBtn.textContent = 'Waiting for opponent...';
+            playAgainBtn.disabled = true;
+            playAgainBtn.classList.remove('pulse');
+
+            const rematchRef = gameRef.child('rematch').child(playerId);
+            rematchRef.set(true);
+            
+            // Check if opponent also wants to rematch
+            gameRef.child('rematch').once('value', (snapshot) => {
+                const rematchState = snapshot.val();
+                if (rematchState.playerX && rematchState.playerO) {
+                    // Both want to rematch, reset the game
+                    resetGame();
+                }
+            });
+        }
+        
+        /**
+         * Resets the game state for a new round.
+         */
+        function resetGame() {
+             const updates = {
+                 board: Array(9).fill(null),
+                 turn: 'X', // X always starts
+                 status: 'active',
+                 rematch: {
+                     [playerId]: false, // Set my own status back
+                 },
+                 winningCombination: null
+             };
+             // Need to get opponent ID to reset their status too
+             gameRef.once('value', snapshot => {
+                const gameState = snapshot.val();
+                const opponentId = playerSymbol === 'X' ? gameState.playerO : gameState.playerX;
+                updates.rematch[opponentId] = false;
+                gameRef.update(updates).then(() => {
+                    playAgainBtn.textContent = 'Play Again';
+                    playAgainBtn.disabled = false;
+                    createBoard(); // Recreate board to clear classes
+                });
+             });
+        }
+
+        /**
+         * Ends the game, removes data from Firebase, and returns to start screen.
+         */
+        function endGame() {
+            if (gameRef) {
+                gameRef.remove(); // This triggers cleanup for all players listening
+            }
+            exitGameCleanup();
+        }
+
+        /**
+         * Cleans up local state and returns to the start screen.
+         */
+        function exitGameCleanup() {
+            if (gameListener) gameRef.off('value', gameListener);
+            if (chatListener) chatRef.off('child_added', chatListener);
+
+            gameId = null;
+            gameRef = null;
+            chatRef = null;
+            playerSymbol = null; // Player symbol might change in next game
+            gameListener = null;
+            chatListener = null;
+
+            gameScreen.style.display = 'none';
+            startScreen.style.display = 'flex';
+            startGameBtn.textContent = "Start Game";
+            startGameBtn.disabled = false;
+            playAgainBtn.textContent = 'Play Again';
+            playAgainBtn.disabled = false;
+            playAgainBtn.classList.remove('pulse');
+            chatMessages.innerHTML = '';
+        }
+        
+        // --- CHAT FUNCTIONS ---
+
+        /**
+         * Sends a chat message to Firebase.
+         */
+        function sendChatMessage() {
+            const messageText = chatInput.value.trim();
+            if (messageText && chatRef) {
+                const message = {
+                    senderId: playerId,
+                    text: messageText,
+                    timestamp: firebase.database.ServerValue.TIMESTAMP
+                };
+                chatRef.push(message);
+                chatInput.value = '';
+            }
+        }
+        
+        /**
+         * Displays a chat message in the UI.
+         * @param {object} message - The chat message object from Firebase.
+         */
+        function displayChatMessage(message) {
+            const messageEl = document.createElement('div');
+            messageEl.textContent = message.text;
+            messageEl.classList.add('chat-message');
+            
+            if (message.senderId === playerId) {
+                messageEl.classList.add('my-message');
+            } else {
+                messageEl.classList.add('opponent-message');
+            }
+            
+            chatMessages.appendChild(messageEl);
+            chatMessages.scrollTop = chatMessages.scrollHeight; // Auto-scroll
+        }
+    </script>
+</body>
+</html>
